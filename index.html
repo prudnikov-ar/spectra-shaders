@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050509">
+  <title>Spectra — Лаборатория шейдеров</title>
+  <link rel="icon" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <canvas id="view" aria-label="Интерактивная визуализация"></canvas>
+    <div id="focus" aria-hidden="true"></div>
+    <div class="fade"></div>
+    <header>
+      <div class="brand"><img src="./assets/mark.svg" width="40" height="40" alt="">Spectra</div>
+      <div class="top-tools">
+        <div class="monitor"><i></i><span id="fps">—</span> FPS</div>
+        <div id="quality">
+          <button id="qualityToggle" aria-expanded="false" aria-controls="qualities" title="Качество изображения">
+            <span>Качество</span><b>Авто</b><i data-icon="down"></i>
+          </button>
+          <section id="qualities" class="glass" hidden>
+            <h3>Качество</h3>
+            <div id="choices"></div>
+            <p id="resolution"></p>
+          </section>
+        </div>
+        <button id="shortcuts" class="round" data-icon="keyboard" aria-label="Горячие клавиши" title="Горячие клавиши (?)"></button>
+        <button id="fullscreen" class="round" data-icon="expand" aria-label="На весь экран" title="На весь экран (F)"></button>
+        <button id="showPanel" class="round" data-icon="sliders" aria-label="Показать параметры" title="Показать параметры (P)" aria-controls="settings"></button>
+      </div>
+    </header>
+    <aside id="settings" class="glass" aria-label="Параметры шейдера">
+      <div class="panel-head">
+        <i data-icon="sliders"></i><h2>Параметры</h2>
+        <button id="closePanel" data-icon="close" title="Скрыть параметры (P)" aria-label="Скрыть параметры"></button>
+      </div>
+      <div id="ranges"></div>
+      <div class="palette">
+        <div id="paletteTitle">Палитра</div>
+        <div id="swatches" role="group" aria-labelledby="paletteTitle"></div>
+      </div>
+      <div class="actions">
+        <button id="reset" title="Сбросить параметры и ракурс (R)"><i data-icon="reset"></i>Сбросить</button>
+        <button id="shuffle" title="Случайные параметры"><i data-icon="dice"></i>Случайно</button>
+      </div>
+    </aside>
+    <div class="info">
+      <div class="counter"><span id="num"></span><i></i><span id="total"></span></div>
+      <h1 aria-live="polite"></h1>
+      <div class="hint"><i data-icon="mouse"></i><span id="hintText"></span></div>
+    </div>
+    <div id="player" class="glass">
+      <button id="prev" data-icon="prev" title="Предыдущая сцена (←)" aria-label="Предыдущая сцена"></button>
+      <button id="play" data-icon="pause" title="Пауза (Пробел)" aria-label="Пауза"></button>
+      <button id="next" data-icon="next" title="Следующая сцена (→)" aria-label="Следующая сцена"></button>
+      <span></span>
+      <button id="shot" data-icon="camera" title="Скачать кадр (S)" aria-label="Скачать кадр PNG"></button>
+      <button id="hide" data-icon="hide" title="Скрыть интерфейс (H)" aria-label="Скрыть интерфейс"></button>
+    </div>
+    <nav id="scenes" aria-label="Сцены"></nav>
+    <button id="reveal" class="round" data-icon="eye" title="Показать интерфейс (H)" aria-label="Показать интерфейс" hidden></button>
+    <div id="notice" role="status" hidden></div>
+    <div id="failure" class="glass" hidden><h2>Не удалось запустить сцену</h2><p></p><button>Повторить</button></div>
+  </main>
+  <dialog class="glass" aria-labelledby="helpTitle">
+    <div class="panel-head">
+      <i data-icon="keyboard"></i><h2 id="helpTitle">Горячие клавиши</h2>
+      <button data-icon="close" aria-label="Закрыть"></button>
+    </div>
+    <dl>
+      <div><dt>Смена сцены</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+      <div><dt>Перейти к сцене</dt><dd><kbd>1</kbd> – <kbd>8</kbd></dd></div>
+      <div><dt>Пауза / продолжить</dt><dd><kbd>Пробел</kbd></dd></div>
+      <div><dt>Параметры</dt><dd><kbd>P</kbd></dd></div>
+      <div><dt>Сбросить настройки и ракурс</dt><dd><kbd>R</kbd></dd></div>
+      <div><dt>Скачать кадр</dt><dd><kbd>S</kbd></dd></div>
+      <div><dt>Скрыть / показать интерфейс</dt><dd><kbd>H</kbd></dd></div>
+      <div><dt>На весь экран</dt><dd><kbd>F</kbd></dd></div>
+    </dl>
+  </dialog>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
