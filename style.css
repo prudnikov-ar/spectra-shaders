@@ -103,7 +103,16 @@ h1{margin:12px 0 10px -2px;font-size:clamp(40px,3.65vw,72px);letter-spacing:-.04
 #player #play:hover{transform:scale(1.055)}
 #player #play svg{width:22px;height:22px}
 #player span{height:24px;width:1px;background:#ffffff2e;margin:0 5px}
-#scenes{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:8px var(--gutter) var(--bottom);gap:clamp(12px,1.07vw,24px);scrollbar-width:none}
+nav{position:absolute;bottom:0;left:0;right:0}
+#scenes{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(145px,10.8vw,210px);padding:8px var(--gutter) var(--bottom);gap:clamp(12px,1.07vw,24px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding-inline:var(--gutter)}
+@media(pointer:fine){
+  #scenes{--edge:calc(var(--gutter) - 6px);mask-image:linear-gradient(to right,transparent,black var(--edge),black calc(100% - var(--edge)),transparent)}
+}
+nav .round{position:absolute;bottom:calc(var(--bottom) + var(--thumb) / 2 - 17px);width:34px;height:34px;background:#12111de6;box-shadow:0 2px 12px #0008}
+#forward{right:max(4px,calc(var(--gutter) / 2 - 17px))}
+#backward{left:max(4px,calc(var(--gutter) / 2 - 17px))}
+#forward svg{transform:rotate(-90deg)}
+#backward svg{transform:rotate(90deg)}
 .scene{
   position:relative;justify-content:flex-start;align-items:flex-end;
   padding:clamp(10px,1vw,22px);height:var(--thumb);border-radius:14px;
@@ -146,7 +155,7 @@ kbd{display:inline-block;background:#ffffff0c;border:1px solid var(--line);paddi
   #swatches{margin-top:12px}
 }
 @media(max-width:1190px){
-  #scenes{grid-template-columns:repeat(8,minmax(139px,1fr));overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gutter)}
+  #scenes{scroll-snap-type:x proximity}
   .scene{scroll-snap-align:start}
   #player{gap:1px}
   .hint{font-size:13px}
@@ -188,7 +197,7 @@ kbd{display:inline-block;background:#ffffff0c;border:1px solid var(--line);paddi
   #player{left:50%;right:auto;transform:translateX(-50%);gap:6px;padding:6px 10px}
   #player #play{width:42px;height:42px}
   #focus{bottom:calc(var(--deck) + 155px);top:var(--header)}
-  #scenes{grid-template-columns:repeat(8,132px)}
+  #scenes{grid-auto-columns:132px}
   .scene{border-radius:11px}
   .scene:after{border-radius:14px}
   #settings{right:12px;--space:18px;--pad:20px}
@@ -205,7 +214,7 @@ kbd{display:inline-block;background:#ffffff0c;border:1px solid var(--line);paddi
   #player{padding:3px 8px;gap:0;left:auto;right:var(--gutter);transform:none}
   #player button,#player #play{width:35px;height:35px}
   #focus{top:38px;bottom:calc(var(--deck) + 22px)}
-  #scenes{grid-template-columns:repeat(8,minmax(122px,1fr))}
+  #scenes{grid-auto-columns:134px}
 }
 @media(max-width:375px){.monitor{display:none}}
 @media(max-width:680px) and (max-height:700px) and (orientation:portrait){
@@ -251,3 +260,5 @@ kbd{display:inline-block;background:#ffffff0c;border:1px solid var(--line);paddi
 @media(max-width:590px) and (max-height:519px){.info{display:none}}
 @media(max-width:390px){.scene{font-size:12.5px}}
 @media(max-width:350px){.brand{font-size:19px;gap:3px}.top-tools{gap:4px}.counter{display:none}}
+@media(pointer:coarse){nav .round{display:none}}
+@media(min-width:901px) and (max-width:1100px) and (min-height:626px){h1{font-size:clamp(32px,3.4vw,40px)}}

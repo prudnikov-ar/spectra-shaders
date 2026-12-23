@@ -1,5 +1,7 @@
 import { embedded } from './embedded.js';
 import { Fluid } from './fluid.js';
+import { drawOptics } from './optics.js';
+import { Lenses } from './lenses.js';
 
 const fullscreen = `#version 300 es
 void main() {
@@ -70,12 +72,14 @@ export class Renderer {
   async prepare(scene){
     const {gl,programs}=this;
     if(programs.has(scene.id)) return;
-    const [common,sky,source,vert,sim]=await Promise.all([
+    const [common,sky,source,vert,sim,beams]=await Promise.all([
       load('common'),scene.space?load('space'):'',load(scene.id),
-      scene.id==='particles'?load('points'):fullscreen,scene.id==='ink'?load('fluid'):null
+      scene.id==='particles'?load('points'):fullscreen,scene.id==='ink'?load('fluid'):null,
+      scene.id==='lenses'?Promise.all([load('beam'),load('beam-vertex')]):null
     ]);
     if(programs.has(scene.id))return;
     if(sim) this.fluid=new Fluid(gl,program,sim);
+    if(beams)this.lenses=new Lenses(gl,program(gl,common+beams[0],beams[1]));
     const shader=program(gl,common+sky+source,vert);
     programs.set(scene.id,shader);
   }
@@ -105,6 +109,14 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D,this.fluid.texture);
       gl.uniform1i(loc.uInk,1);
     }
+    if(scene.id==='optics')drawOptics(gl,loc,state,this.pointer,this.vertical);
+    if(scene.id==='lenses')this.lenses.prepare(loc,state,this.pointer,this.vertical);
+    if(scene.trail){
+      const trail=state.trail;
+      while(trail?.length && state.time-trail[0][2]>4)trail.shift();
+      gl.uniform1i(loc.uCount,trail?.length||0);
+      if(trail?.length)gl.uniform4fv(loc['uStroke[0]'],trail.flat());
+    }
     if(particles){
       gl.clearColor(.012,.009,.031,1);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -114,6 +126,7 @@ export class Renderer {
       gl.disable(gl.BLEND);
     }else{
       gl.drawArrays(gl.TRIANGLES,0,3);
+      if(scene.id==='lenses')this.lenses.draw(view,state,this.vertical);
     }
   }
 }

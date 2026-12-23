@@ -60,7 +60,11 @@
       <button id="shot" data-icon="camera" title="Скачать кадр (S)" aria-label="Скачать кадр PNG"></button>
       <button id="hide" data-icon="hide" title="Скрыть интерфейс (H)" aria-label="Скрыть интерфейс"></button>
     </div>
-    <nav id="scenes" aria-label="Сцены"></nav>
+    <nav aria-label="Сцены">
+      <div id="scenes"></div>
+      <button id="backward" class="round" data-icon="down" aria-label="Прокрутить сцены влево" hidden></button>
+      <button id="forward" class="round" data-icon="down" aria-label="Прокрутить сцены вправо" hidden></button>
+    </nav>
     <button id="reveal" class="round" data-icon="eye" title="Показать интерфейс (H)" aria-label="Показать интерфейс" hidden></button>
     <div id="notice" role="status" hidden></div>
     <div id="failure" class="glass" hidden><h2>Не удалось запустить сцену</h2><p></p><button>Повторить</button></div>
@@ -72,7 +76,8 @@
     </div>
     <dl>
       <div><dt>Смена сцены</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
-      <div><dt>Перейти к сцене</dt><dd><kbd>1</kbd> – <kbd>8</kbd></dd></div>
+      <div><dt>Сцены 1–10</dt><dd><kbd>1</kbd> – <kbd>9</kbd> <kbd>0</kbd></dd></div>
+      <div><dt>Сцены 11–20</dt><dd><kbd>Shift</kbd> + <kbd>1</kbd> – <kbd>9</kbd> <kbd>0</kbd></dd></div>
       <div><dt>Пауза / продолжить</dt><dd><kbd>Пробел</kbd></dd></div>
       <div><dt>Параметры</dt><dd><kbd>P</kbd></dd></div>
       <div><dt>Сбросить настройки и ракурс</dt><dd><kbd>R</kbd></dd></div>

@@ -2,12 +2,14 @@ import { embedded } from './embedded.js';
 import { scenes, palettes, defaults } from './scenes.js';
 import { icon } from './icons.js';
 import { Renderer } from './gpu.js';
+import { pickOptic } from './optics.js';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
-const canvas = $('#view'), bounds = $('#focus');
+const canvas = $('#view'), bounds = $('#focus'), nav = $('#scenes');
 const compact = matchMedia('(max-width:900px), (max-height:625px)');
 const touch = matchMedia('(pointer:coarse)');
+const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
 const states = scenes.map(defaults);
 let index = 0, scene = scenes[0], state = states[0];
 let engine, ready=false, playing=true, dirty=true, clean=false;
@@ -117,20 +119,36 @@ function fail(message){
   ready=false;
 }
 function hint(){
-  let text=touch.matches?'Вращайте пальцем, масштабируйте двумя':'Тяните для вращения · Колесо для масштаба';
-  if(scene.id==='ink')text=touch.matches?'Проведите пальцем, чтобы создать поток':'Зажмите и ведите, чтобы создать поток';
-  if(scene.id==='particles')text=touch.matches?'Коснитесь, чтобы притянуть частицы':'Курсор отталкивает · Нажатие притягивает';
-  $('#hintText').textContent=text;
+  const [mouseText,touchText]=scene.hint??['Тяните для вращения · Колесо для масштаба','Вращайте пальцем, масштабируйте двумя'];
+  $('#hintText').textContent=touch.matches?touchText:mouseText;
+}
+function scrollButtons(){
+  $('#backward').hidden=nav.scrollLeft<2;
+  $('#forward').hidden=nav.scrollLeft+nav.clientWidth>=nav.scrollWidth-2;
+}
+function scrollPage(direction){
+  const first=nav.children[0];
+  const gap=parseFloat(getComputedStyle(nav).columnGap);
+  const stride=first.getBoundingClientRect().width+gap;
+  const count=Math.max(1,Math.floor((nav.clientWidth-2*first.offsetLeft+gap+1)/stride));
+  nav.scrollBy({left:direction*stride*count,behavior:reducedMotion.matches?'instant':'smooth'});
 }
 function centerCard(){
-  const nav=$('#scenes'),card=nav.children[index];
+  const card=nav.children[index];
   if(!card)return;
   const x=card.offsetLeft;
-  if(x<nav.scrollLeft+10 || x+card.offsetWidth>nav.scrollLeft+nav.clientWidth-10){
-    nav.scrollTo({left:x-(nav.clientWidth-card.offsetWidth)/2,behavior:'smooth'});
+  const padding=nav.children[0].offsetLeft-1;
+  if(x<nav.scrollLeft+padding || x+card.offsetWidth>nav.scrollLeft+nav.clientWidth-padding){
+    const left=x-(nav.clientWidth-card.offsetWidth)/2;
+    const jump=Math.abs(left-nav.scrollLeft)>nav.clientWidth;
+    nav.scrollTo({left,behavior:jump||reducedMotion.matches?'instant':'smooth'});
   }
 }
 async function select(n){
+  if(scene.bench){
+    delete state.selected;
+    delete state.aim;
+  }
   index=(n+scenes.length)%scenes.length;
   scene=scenes[index];
   state=states[index];
@@ -138,7 +156,8 @@ async function select(n){
   $('#num').textContent=String(index+1).padStart(2,'0');
   canvas.setAttribute('aria-label',scene.title);
   hint();
-  [...$('#scenes').children].forEach((b,i)=>b.setAttribute('aria-current',i===index));
+  [...nav.children].forEach((b,i)=>b.setAttribute('aria-current',i===index));
+  if(nav.contains(document.activeElement))nav.children[index].focus({preventScroll:true});
   centerCard();
   controls();
   if(compact.matches)panel(false);
@@ -184,8 +203,13 @@ function layout(){
   }
   engine.quality=level;
   const rect=bounds.getBoundingClientRect();
-  const portraitScale=['fractal','glass','ink','galaxy'].includes(scene.id) ? .49 : .63;
-  const radius=Math.min(rect.height*.5,rect.width*(innerWidth<681 ? portraitScale : .39));
+  const portraitScale=['fractal','glass','ink','galaxy','plasma','kaleido','prism','shadows2d','caustics'].includes(scene.id) ? .49 : .63;
+  engine.vertical=scene.bench && rect.height>rect.width*1.25;
+  let radius=Math.min(rect.height*.5,rect.width*(innerWidth<681 ? portraitScale : .39));
+  if(scene.bench){
+    radius=engine.vertical ? Math.min(rect.width*.48,rect.height*.29)
+      : Math.min(rect.height*.5,rect.width*.29);
+  }
   engine.view=[(rect.left+rect.width*.5)*scale,(innerHeight-rect.top-rect.height*.5)*scale,Math.max(radius*scale,1)];
   $('#resolution').textContent=width+' × '+height+' px';
   dirty=true;
@@ -259,6 +283,17 @@ function pointer(event){
   if(!engine?.view)return;
   const [cx,cy,r]=engine.view,k=canvas.width/innerWidth;
   engine.pointer=[(event.clientX*k-cx)/r,(canvas.height-event.clientY*k-cy)/r,pointers.size?1:0];
+  if(scene.trail && pointers.size===1 && pointers.has(event.pointerId)){
+    // Keep a short stroke in scene coordinates so it follows zoom and layout changes.
+    const trail=state.trail??=[];
+    const x=engine.pointer[0]/state.zoom,y=engine.pointer[1]/state.zoom;
+    const prev=trail.at(-1);
+    const start=event.type==='pointerdown'||!prev;
+    if(start || Math.hypot(x-prev[0],y-prev[1])>(scene.id==='caustics'?.15:.045)){
+      trail.push([x,y,state.time,start?0:1]);
+      if(trail.length>scene.trail)trail.shift();
+    }
+  }
 }
 canvas.onpointerdown=e=>{
   if(!clean && compact.matches && !document.body.classList.contains('no-panel')){panel(false);return;}
@@ -266,6 +301,13 @@ canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,e);
   pointer(e);
+  if(scene.id==='optics' && engine && pointers.size===1){
+    state.selected=pickOptic(engine.pointer,state.zoom,engine.vertical);
+    state.turn??=[0,0,0,0];
+  }
+  if(scene.id==='lenses' && engine?.lenses && pointers.size===1){
+    state.selected=engine.lenses.pick(state,engine.pointer,engine.vertical);
+  }
   dirty=true;
 };
 canvas.onpointermove=e=>{
@@ -276,17 +318,39 @@ canvas.onpointermove=e=>{
     const prev=multi?distance():0;
     pointers.set(e.pointerId,e);
     if(multi)zoom(distance()/Math.max(1,prev));
-    else if(scene.id!=='ink'){
+    else if(scene.id==='lenses' && state.selected!=null){
+      const scale=canvas.width/(innerWidth*engine.view[2]*state.zoom);
+      const dx=(e.clientX-old.clientX)*scale,dy=(old.clientY-e.clientY)*scale;
+      engine.lenses.move(state,...(engine.vertical?[-dy,dx]:[dx,dy]));
+    }
+    else if(scene.id==='optics' && state.selected!=null){
+      const travel=(e.clientX-old.clientX)-(e.clientY-old.clientY);
+      const i=state.selected;
+      if(i<0){
+        // Dragging empty space steers the emitter and keeps the slider in sync.
+        const input=$('#ranges').children[1].querySelector('input');
+        state.aim=(state.aim??state.params[1])+travel*.04;
+        state.aim=clamp(state.aim,Number(input.min),Number(input.max));
+        input.value=state.aim;
+        input.oninput();
+      }else{
+        state.turn[i]+=travel*(i===3?.006:.0012);
+      }
+    }else if(scene.drag!==false){
       state.camera[0]+=(e.clientX-old.clientX)*.007;
       state.camera[1]=clamp(state.camera[1]+(e.clientY-old.clientY)*.006,-1.5,1.5);
     }
     dirty=true;
   }
   pointer(e);
-  if(scene.id==='particles')dirty=true;
+  if(scene.hover)dirty=true;
 };
 canvas.onpointerup=canvas.onpointercancel=e=>{
   pointers.delete(e.pointerId);
+  if(scene.bench){
+    delete state.selected;
+    delete state.aim;
+  }
   pointer(e);
   if(e.pointerType==='touch' && engine && !pointers.size)engine.pointer=[-10,-10,0];
   dirty=true;
@@ -295,8 +359,10 @@ canvas.onpointerleave=()=>{
   if(engine && !pointers.size){engine.pointer=[-10,-10,0];dirty=true;}
 };
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode ? .035 : .0013)))};
-$('#scenes').onwheel=e=>{
-  const nav=e.currentTarget;
+nav.onscroll=scrollButtons;
+$('#backward').onclick=()=>scrollPage(-1);
+$('#forward').onclick=()=>scrollPage(1);
+nav.onwheel=e=>{
   if(nav.scrollWidth<=nav.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   e.preventDefault();
   nav.scrollLeft+=e.deltaY*(e.deltaMode?22:1);
@@ -307,10 +373,13 @@ scenes.forEach((s,i)=>{
   b.className='scene';
   const preview=embedded?.previews[s.id] ?? `./assets/${s.id}.webp`;
   b.style.setProperty('--preview', `url("${preview}")`);
-  b.innerHTML=`${s.title}<i aria-hidden="true"><em></em><em></em><em></em></i>`;
+  b.title=`${s.title} (${i>=10?'Shift+':''}${(i+1)%10})`;
+  b.setAttribute('aria-label',s.title);
+  b.innerHTML=`${s.short??s.title}<i aria-hidden="true"><em></em><em></em><em></em></i>`;
   b.onclick=()=>select(i);
-  $('#scenes').append(b);
+  nav.append(b);
 });
+scrollButtons();
 qualityNames.forEach((_,i)=>{
   const b=document.createElement('button');
   b.onclick=()=>quality(i);
@@ -352,10 +421,13 @@ document.onkeydown=e=>{
   if(e.code==='Space' && keyboardFocus && e.target instanceof HTMLButtonElement)return;
   const actions={Space:toggle,ArrowLeft:()=>select(index-1),ArrowRight:()=>select(index+1),
     KeyR:reset,KeyP:togglePanel,KeyS:capture,KeyF:fullscreen,KeyH:hideUI,Slash:()=>dialog.showModal()};
-  if(/^Digit[1-8]$/.test(e.code))select(Number(e.code.slice(-1))-1);
+  if(/^Digit[0-9]$/.test(e.code)){
+    const n=(Number(e.code.slice(-1))||10)+(e.shiftKey?10:0);
+    if(n<=scenes.length && !e.repeat)select(n-1);
+  }
   else if(actions[e.code]){e.preventDefault();if(!e.repeat)actions[e.code]();}
 };
-window.onresize=()=>{invalidateLayout();centerCard();hint()};
+window.onresize=()=>{invalidateLayout();centerCard();scrollButtons();hint()};
 document.onvisibilitychange=()=>{resetSamples();invalidateLayout()};
 compact.onchange=()=>panel(!compact.matches);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('Контекст WebGL потерян. Ожидание восстановления…')});
@@ -364,5 +436,6 @@ panel(!compact.matches);
 quality(0);
 try{engine=new Renderer(canvas)}
 catch{fail('Для просмотра нужен WebGL 2. Включите аппаратное ускорение в браузере и перезагрузите страницу.')}
-select(0);
+const initialScene=new URLSearchParams(location.search).get('scene');
+select(Math.max(0,scenes.findIndex(s=>s.id===initialScene)));
 requestAnimationFrame(render);
