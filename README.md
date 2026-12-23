@@ -2,7 +2,7 @@
 
 Восемь интерактивных сцен на **WebGL 2 и GLSL**. Меняйте свет, форму и движение, пока шейдер рисует следующий кадр.
 
-**[Скачать Spectra в ZIP](https://github.com/prudnikov-ar/spectra-shaders/archive/refs/heads/main.zip)** · [Галерея](#галерея) · [Запуск из исходников](#разработка)
+**[Открыть в браузере](https://prudnikov-ar.github.io/spectra-shaders/)** · **[Скачать Spectra в ZIP](https://github.com/prudnikov-ar/spectra-shaders/archive/refs/heads/main.zip)** · [Галерея](#галерея) · [Запуск из исходников](#разработка)
 
 Распакуйте архив, откройте папку `spectra-shaders-main` и дважды щёлкните **`Spectra.html`**. Нужен только браузер с WebGL 2. Этот файл можно перенести отдельно и запускать без интернета и Node.js.
 
